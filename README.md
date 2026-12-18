@@ -1,67 +1,100 @@
-# fastmenu
+# FastMenu — 3D-сайт по кулинарии
 
-Существующий проект приведён к новой структуре. **Рабочий код сохранён** —
-сайт на `index.html` + `styles.css` + `main.js` работает как раньше.
-Папки `src/kitchen`, `src/pages`, `src/components` и `.tsx`-файлы — заготовки
-под твой переход на React + TypeScript + Tailwind (там стоят `TODO`).
+Интерактивная 3D-кухня на **Three.js**: пользователь выбирает продукты прямо в
+сцене, открывает холодильник, а после нажатия «Продовжити» камера пролетает
+через проём в кухонную зону. Это основа для кулинарного сайта, где состав
+блюда собирается в 3D, а рецепты подбираются по выбранным ингредиентам.
 
-## Что откуда пришло
+> **Честный статус:** сейчас работает 3D-сцена с выбором продуктов. Бэкенд
+> умеет искать рецепты через RecipeWiki, но **пока не связан с сценой** —
+> кнопка «Продовжити» только запускает полёт камеры. Что именно реализовано,
+> а что нет — см. раздел [Состояние проекта](#состояние-проекта).
 
-| Было | Стало |
+## Стек
+
+| Часть | Технологии |
 | --- | --- |
-| `frontend/index.html` | `frontend/index.html` |
-| `frontend/styles.css` | `frontend/styles.css` |
-| `frontend/main.js` | `frontend/main.js` |
-| `backend/main.py` | `backend/app/main.py` + `backend/app/api/recipes.py` + `backend/app/services/recipewiki.py` |
+| 3D-сцена | Ванильный JavaScript (ES-модули), Three.js `0.187`, WebGL |
+| Сборка фронтенда | Vite `8` |
+| API | FastAPI, httpx, Pydantic |
+| Источник рецептов | RecipeWiki API (без ключа, до 100 результатов на запрос) |
+| БД / кэш (опционально) | PostgreSQL 16, Redis 7, SQLAlchemy + asyncpg |
 
-Источник рецептов заменён: TheMealDB (максимум 25 результатов, одна паста) →
-RecipeWiki (до 100 результатов, по `pasta` находится 31 рецепт).
+React, TypeScript, Tailwind и папки `src/kitchen`, `src/pages`,
+`src/components` **в проекте отсутствуют** — описание в старом README не
+соответствовало реальному коду.
 
 ## Структура
 
 ```
 fastmenu/
 ├── frontend/
-│   ├── index.html, styles.css, main.js   # текущий рабочий сайт
-│   ├── public/{models,textures,sounds}/
-│   └── src/                              # заготовки под React
-│       ├── components/
-│       ├── kitchen/
-│       ├── pages/
-│       ├── hooks/
-│       ├── services/
-│       └── App.tsx
+│   ├── index.html                # точка входа, контейнер сцены и кнопки
+│   ├── three-app.js              # вся 3D-логика: сцена, клики, камера
+│   ├── three.css                 # стили сцены и UI-элементов
+│   ├── package.json              # three + vite
+│   └── public/
+│       ├── models/
+│       │   ├── NEWFridge.glb     # холодильник с открывающейся дверцей
+│       │   ├── Models/
+│       │   │   ├── GLTF format/  # 140 моделей .glb (мебель, техника)
+│       │   │   ├── OBJ format/   # 681 модель .obj + .mtl
+│       │   │   └── STL format/   # 140 моделей .stl
+│       │   ├── FoodPack/         # 279 моделей еды .glb
+│       │   ├── Isometric/        # 560 изометрических превью
+│       │   ├── Previews/         # 200 превью
+│       │   ├── Side/             # 140 видов сбоку
+│       │   ├── Overview.html, Preview.png, Sample.png
+│       │   └── License.txt       # Kenney, CC0
+│       ├── textures/             # пока .gitkeep
+│       └── sounds/               # пока .gitkeep
 ├── backend/
+│   ├── Dockerfile
+│   ├── requirements.txt
 │   └── app/
-│       ├── main.py                      # FastAPI + CORS
-│       ├── api/recipes.py               # /recipes, /random, /recipe/{id}
-│       ├── core/config.py               # настройки
-│       ├── schemas/recipe.py            # Pydantic
-│       ├── models/recipe.py             # SQLAlchemy
-│       ├── services/recipewiki.py       # запросы к RecipeWiki
-│       └── database/session.py          # подключение к БД
-├── requirements.txt, Dockerfile
-├── docker-compose.yml
+│       ├── main.py               # FastAPI, CORS, /
+│       ├── api/recipes.py        # /recipes, /random, /recipe/{id}
+│       ├── services/recipewiki.py # запросы к RecipeWiki
+│       ├── core/config.py        # .env: DATABASE_URL, REDIS_URL
+│       ├── database/session.py   # асинхронная сессия SQLAlchemy
+│       ├── models/recipe.py      # таблица recipes (заготовка)
+│       └── schemas/recipe.py     # Pydantic-схемы (заготовка)
+├── docker-compose.yml            # db + redis + backend + frontend
 └── README.md
 ```
 
-## Запуск (текущий рабочий вариант)
+## Как устроена 3D-сцена
 
-Backend:
+`frontend/three-app.js` — один модуль, без фреймворка:
 
-```bash
-cd backend
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
+- **Камера.** `PerspectiveCamera` в точке `(0, 1.7, 6)`, смотрит прямо в
+  комнату. Неподвижна, пока не выбран продукт и не нажата кнопка продолжения.
+- **Комната.** Пол, задняя стена и левая стена с проёмом (два корпуса и
+  перемычка). Простая геометрия `BoxGeometry`, без моделей.
+- **Холодильник.** `NEWFridge.glb` масштабом `0.5`. Дверца ищется по имени,
+  содержащему `door`; если не найдена — берётся последний меш модели. Клик по
+  холодильнику переключает состояние, наведение открывает дверцу плавно
+  (`rotation.y` стремится к цели в `animate()`). Кнопка «Тест: відчинити
+  дверцята» делает то же вручную.
+- **Продукты.** Шесть моделей из `FoodPack/`: томат, курица, яйцо, грибы,
+  картофель, лук. Раскладываются на столе в точках из `PLACES.table`. Клик
+  выделяет продукт (свечение `emissive` и увеличение на 25%), повторный клик
+  снимает выделение. Когда выбран хотя бы один продукт, появляется кнопка
+  «Продовжити».
+- **Материалы.** Модели FoodPack рассчитаны на специальный shader-атлас,
+  который не работает как обычная текстура, поэтому каждому продукту задан
+  простой яркий цвет `MeshStandardMaterial`.
+- **Полёт камеры.** Два сегмента с плавной интерполяцией: сначала к проёму,
+  затем в кухонную зону. Кнопка скрывается на время полёта.
+- **Ошибки и отладка.** `#load-status` показывает ошибки JS, WebGL и
+  неудачную загрузку моделей. Обработчик `resize` подстраивает камеру и
+  рендерер. Интерфейс кнопок — украинский.
 
-# или с виртуальным окружением:
-python -m venv .venv
-.\.venv\Scripts\activate
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload --port 8000
-```
+## Быстрый запуск
 
-Frontend:
+### 3D-фронтенд
+
+Требуется Node.js 20.19+ (рекомендуется 22):
 
 ```bash
 cd frontend
@@ -69,15 +102,82 @@ npm install
 npm run dev
 ```
 
-Открой <http://localhost:5173>. Документация API: <http://localhost:8000/docs>.
+Откройте <http://localhost:5173>. Продакшен-сборка: `npm run build`,
+предпросмотр: `npm run preview`.
 
-## Переход на React — твоя очередь
+> Открывать `index.html` напрямую через `file://` нельзя: пути к моделям
+> начинаются с `/` и требуют dev-сервер.
 
-1. Заполни `src/components/RecipeCard.tsx` (карточка с Tailwind-классами).
-2. Напиши `src/services/api.ts` — `fetch` вместо заглушки.
-3. Напиши `src/hooks/useRecipes.ts`.
-4. Собери страницы в `src/pages/`.
-5. Когда будет готово — поменяй в `index.html` строку
-   `<script type="module" src="/main.js">` на `src="/src/main.tsx"` и удали
-   старые `main.js` / `styles.css`.
-6. Только потом возвращайся к `src/kitchen/` (Three.js + R3F).
+### API
+
+Требуется Python 3.12+:
+
+```bash
+cd backend
+python -m venv .venv
+
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
+
+Документация API: <http://localhost:8000/docs>.
+
+### Всё через Docker
+
+```bash
+docker compose up --build
+```
+
+Поднимаются: фронтенд на `5173`, API на `8000`, PostgreSQL на `5432`,
+Redis на `6379`. Настройки БД и Redis заданы в `docker-compose.yml`, а локально
+могут переопределяться через `backend/.env` (`DATABASE_URL`, `REDIS_URL`).
+
+## Эндпоинты API
+
+| Метод | Путь | Что делает |
+| --- | --- | --- |
+| `GET` | `/` | Приветствие: `{"message": "Welcome to My Kitchen!"}` |
+| `GET` | `/recipes?ingredient=pasta` | Поиск рецептов по слову (обязательный параметр, минимум 1 символ) |
+| `GET` | `/random` | Один случайный рецепт из первых 24 |
+| `GET` | `/recipe/{slug}` | Полный рецепт: ингредиенты и шаги |
+
+CORS разрешает `localhost:5173` и `localhost:4173` (только `GET`).
+При ошибке RecipeWiki API возвращает `502`.
+
+## Состояние проекта
+
+**Работает:**
+
+- 3D-кухня, холодильник с открывающейся дверцей, выбор шести продуктов,
+  плавный полёт камеры в кухню, диагностика загрузки моделей.
+- Поиск рецептов через бэкенд (независимо от сцены).
+
+**Не реализовано / заготовки:**
+
+- Связь выбранных в 3D продуктов с `/recipes` и вывод рецепта в интерфейсе.
+- Модели `Recipe`, Pydantic-схемы и `database/session.py` — каркас с `TODO`;
+  таблицы при старте не создаются, API их не использует. Настройки БД и Redis
+  пока нужны только для Docker-стека.
+- Приготовление блюда в 3D (шаги, таймеры, перенос продуктов).
+
+## Модели
+
+3D-ассеты взяты из наборов Kenney (Furniture Kit 2.0 и др.), лицензия **CC0** —
+<http://creativecommons.org/publicdomain/zero/1.0/>. Текст лежит в
+`frontend/public/models/License.txt`. Использование в личных, учебных и
+коммерческих проектах разрешено, указание авторства не обязательно.
+
+## Устранение неполадок
+
+- **Чёрный экран / «WebGL не працює»** — включите аппаратное ускорение в
+  браузере или проверьте поддержку WebGL.
+- **«Не вдалося завантажити модель ...»** — убедитесь, что запускаете через
+  `npm run dev`, а не открываете файл напрямую; проверьте, что папка
+  `public/models` на месте.
+- **Ошибки CORS из фронтенда к API** — используйте разрешённые адреса
+  `localhost:5173` / `localhost:4173` и убедитесь, что бэкенд запущен.
