@@ -1,0 +1,1 @@
+"""FastMenu backend package."""

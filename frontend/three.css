@@ -1,0 +1,68 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Segoe UI", Roboto, sans-serif;
+  background: #f3e7d3;
+}
+
+#scene,
+#scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#load-status {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1;
+  max-width: 520px;
+  padding: 0.6rem 0.9rem;
+  background: #fff;
+  color: #2b2118;
+  border: 1px solid #eadfd2;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+#door-test {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid #eadfd2;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#continue-btn {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 0.7rem 1.5rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #d35400;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(61, 43, 31, 0.25);
+}
+
+#continue-btn:hover {
+  background: #a84000;
+}

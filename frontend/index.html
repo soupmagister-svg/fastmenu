@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FastMenu — 3D kitchen</title>
+    <link rel="stylesheet" href="/three.css" />
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="load-status" hidden></div>
+    <button id="continue-btn" hidden>Продовжити →</button>
+    <button id="door-test">Тест: відчинити дверцята</button>
+
+    <script>
+      window.addEventListener("error", (event) => {
+        const el = document.querySelector("#load-status");
+        if (el) {
+          el.hidden = false;
+          el.textContent = "Помилка JS: " + (event.message || "невідома");
+        }
+      });
+    </script>
+    <script type="module" src="/three-app.js"></script>
+  </body>
+</html>
